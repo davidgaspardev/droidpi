@@ -68,6 +68,27 @@ fn is_argvalue_valid(argkey: &str, argvalue: &String) -> bool {
 }
 
 fn is_path_imagefile(argvalue: &str) -> bool {
-    let path_ext: String = argvalue.chars().skip(argvalue.len() - 4).collect();
-    path_ext == ".png" || path_ext == ".jpg" || path_ext == "jpeg"
+    matches!(
+        Path::new(argvalue).extension().and_then(|ext| ext.to_str()),
+        Some("png" | "jpg" | "jpeg")
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_path_imagefile;
+
+    #[test]
+    fn recognizes_image_extensions_after_unicode() {
+        for path in ["ícone.png", "画像/写真.jpg", "icons/🌟.jpeg", "plain.png"] {
+            assert!(is_path_imagefile(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn rejects_short_names_and_non_image_extensions() {
+        for path in ["", "x", "notjpeg", "image.png.txt", "dir.jpg/file"] {
+            assert!(!is_path_imagefile(path), "{path}");
+        }
+    }
 }

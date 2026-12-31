@@ -31,8 +31,27 @@ impl Platform for FlutterPlatform {
                     eprintln!("Directory already exists: {}", out_dir);
                     Err(format!("Directory already exists: {}", out_dir))
                 }
-                _ => panic!("Error creating directory: {}", err),
+                _ => Err(format!("Error creating directory: {}", err)),
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::DynamicImage;
+    use std::collections::HashMap;
+
+    #[test]
+    fn returns_an_error_if_output_parent_is_a_file() {
+        let out = std::env::current_exe().unwrap().join("images");
+        let ctx = Context::new(HashMap::from([(
+            "--outdir".into(),
+            Some(out.to_string_lossy().into_owned()),
+        )]));
+        let resize = Resize::new(DynamicImage::new_rgba8(4, 4), "test".into(), false);
+        let result = FlutterPlatform::create(resize).create_images(&ctx);
+        assert!(result.is_err());
     }
 }
